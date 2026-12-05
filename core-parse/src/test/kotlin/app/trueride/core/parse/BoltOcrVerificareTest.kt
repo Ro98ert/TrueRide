@@ -42,6 +42,33 @@ class BoltOcrVerificareTest {
         assertNull(o.tripDistance)
     }
 
+    // F-073: OCR-ul pe regiune lipeste un „9” (iconita din stanga) de preluarea de o cifra: 39/39 dezacorduri Bolt „D/9D”.
+    // Preluarea reala Bolt nu trece de 19 min (D-315), deci 9D e necunoscuta (inv. 6), nu un dezacord cu cardul.
+    @Test
+    fun `nouazeci si ceva de minute la preluare e necunoscut`() {
+        val o = ocr.parseaza(bolt(pre = "95${nb}min 2.1${nb}km", cursa = "11${nb}min 5.4${nb}km"))
+
+        assertNull(o.pickupMinutes)
+        assertEquals(0, BigDecimal("11").compareTo(o.tripMinutes))
+    }
+
+    @Test
+    fun `preluarea reala de doua cifre ramane citita`() {
+        val o = ocr.parseaza(bolt(pre = "19${nb}min 2.1${nb}km", cursa = "11${nb}min 5.4${nb}km"))
+
+        assertEquals(0, BigDecimal("19").compareTo(o.pickupMinutes))
+    }
+
+    // Pragul e inclusiv: 75 se citeste, 76 e necunoscut (garda din OfferParser e „> maxMinutePreluare”).
+    @Test
+    fun `pragul preluarii 75 citit 76 necunoscut`() {
+        val la = ocr.parseaza(bolt(pre = "75${nb}min 2.1${nb}km", cursa = "11${nb}min 5.4${nb}km"))
+        val peste = ocr.parseaza(bolt(pre = "76${nb}min 2.1${nb}km", cursa = "11${nb}min 5.4${nb}km"))
+
+        assertEquals(0, BigDecimal("75").compareTo(la.pickupMinutes))
+        assertNull(peste.pickupMinutes)
+    }
+
     // Esec sigur: fara bulina, litera dupa „min” strica ancora, deci nimic din segmente nu se ghiceste (2 din 63 de linii masurate sunt „altceva”).
     @Test
     fun `litera fara bulina segmentul necitit niciun camp ghicit`() {
@@ -82,11 +109,14 @@ class BoltOcrVerificareTest {
         assertEquals(0, cuPret.size, "cu pret: ${cuPret.size} din ${lista.size}")
     }
 
+    // 1.7.0 a adaugat doar adresele, 1.8.0 doar baza NET a pretului (D-564), 1.9.0 cifra inaintea ancorei (D-581),
+    // 1.10.0 punctul in locul bulinei, doar cu ambele unitati (D-583); in rest tiparele cardului raman cu bulina,
+    // ceea ce testul D-497 verifica in continuare prin restul asertiunilor. 1.11.0: limita de spatii si „.5 km” (D-584).
     @Test
-    fun `regulile cardului raman 1_6_0`() {
-        assertEquals("1.6.0", BOLT_RO_V1.version)
-        assertTrue(BOLT_RO_V1.reguli.segmentAncoraPattern.contains("[•·]"))
-        assertTrue(BOLT_RO_V1.reguli.distantaPattern.startsWith("[•·]"))
+    fun `regulile cardului raman 1_11_0`() {
+        assertEquals("1.11.0", BOLT_RO_V1.version)
+        assertEquals("""(?<=\d[\s\u00A0]{0,3})min[\s\u00A0]*[•·]|min[\s\u00A0]*[•·][\s\u00A0]*\d+(?:[.,]\d)?[\s\u00A0]*km|(?<=\d[\s\u00A0]{0,3})min[\s\u00A0]{0,3}\.[\s\u00A0]*\d+(?:[.,]\d)?[\s\u00A0]*km""", BOLT_RO_V1.reguli.segmentAncoraPattern)
+        assertTrue(BOLT_RO_V1.reguli.distantaPattern.startsWith("(?:[•·]|(?<=\\d[\\s\\u00A0]{0,3}min"))
         assertTrue(BOLT_RO_V1.reguli.corectiiCifre.isEmpty())
         assertTrue(BOLT_RO_OCR_VERIFICARE.reguli.corectiiCifre.isEmpty())
     }

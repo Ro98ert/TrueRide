@@ -1,7 +1,7 @@
 {
   "price": "10.00",
   "currency": "RON",
-  "priceBasis": "GROSS",
+  "priceBasis": "NET",
   "pickupMinutes": "2",
   "tripMinutes": "4",
   "pickupDistance": "1",

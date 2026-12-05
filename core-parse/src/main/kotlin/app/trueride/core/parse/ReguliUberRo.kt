@@ -10,7 +10,7 @@ import java.math.BigDecimal
  * bonus "+38 RON" (exclus de la pret prin "+").
  */
 val UBER_RO_V1 = ParserRuleSet(
-    version = "1.19.0",
+    version = "1.21.0",
     platform = Platforma.ANDROID,
     locale = "ro-RO",
     // Cand regulile vor fi servite remote (V2): setul 1.3.0 cere prima versiune a aplicatiei
@@ -27,6 +27,8 @@ val UBER_RO_V1 = ParserRuleSet(
     // 1.16.0 D-315 val13 (val13-prag-pret-uber-ro): pragul inaltimii pretului 1,8 -> 1,6 (vezi `pretInaltimeMinimaRelativa`);
     // 1.17.0 D-329.1: banda lei/km pe km totali (vezi `minLeiPeKm`/`maxLeiPeKm`);
     // 1.19.0 o litera confundabila (l, I, |) lipita dupa ultima cifra a km se ignora (vezi `distantaPattern`).
+    // 1.20.0 (D-495.7) adresele de preluare si destinatie, pentru rutare și lista neagră (D-487) (vezi `adrese`).
+    // 1.21.0 (D-504) randul cu orasul se lipeste de adresa pana la 2 inaltimi decalaj (era 0,5; vezi `adrese`).
     minAppVersion = "0.1.0",
     reguli = ReguliOferta(
         currency = "RON",
@@ -86,6 +88,14 @@ val UBER_RO_V1 = ParserRuleSet(
         // D-130 (F-020): fara niciun rand „min. (” pe ecran nu e oferta. Pe telefonul de test 2 castigul zilei (singura suma,
         // sus) a devenit pret in 32 din 41 de fixture-uri, iar pe OPPO 7 din 62 de ecrane fara ancora au dat card.
         pretCereSegment = true,
+        // D-495.7: pe `fixtures-adrese/` 18/18 adrese `uber` corecte, 0 false pe toate seturile Uber (Uber EN le mosteneste).
+        // D-504: pe cele 60 de oferte Uber din Sentry, randul cu orasul (a doua linie a adresei) sta pana la ~1,6 inaltimi
+        // decalat fata de prima; la 0,5 se pierdea in 10 din 33 de adrese pe doua randuri. 2 = 180/180 corecte, 0 lipiri false.
+        adrese = ReguliAdrese(
+            spatiuMaximRelativ = BigDecimal.ONE,
+            decalajMaximRelativ = BigDecimal("2"),
+            oprirePattern = """★|\b\d,\d\d\b""",
+        ),
     ),
     // D-305: Uber RO afiseaza uneori suma intreaga („25 RON”); caseta OCR nu arata nimic dupa cifre. Exact 2 cifre:
     // un intreg de 2 cifre nu poate iesi dintr-o virgula pierduta („12,34” -> „1234”). Doar pe o linie recitita de

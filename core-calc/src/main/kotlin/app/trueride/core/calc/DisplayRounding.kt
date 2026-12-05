@@ -36,4 +36,7 @@ object DisplayRounding {
 
     /** Durate in minute: 0 zecimale. */
     fun minutes(value: BigDecimal?): BigDecimal? = value?.setScale(MINUTES_SCALE, RoundingMode.HALF_UP)
+
+    /** Km intregi dintr-o distanta in metri, taiati in jos (limita inferioara ramane adevarata). */
+    fun wholeKm(meters: Long?): BigDecimal? = meters?.let { BigDecimal.valueOf(it).divide(BigDecimal(1000), 0, RoundingMode.DOWN) }
 }

@@ -114,7 +114,7 @@ class CorectiiMinuteTest {
     @Test
     fun `setul Uber RO pastreaza corectiile din 1 5 0`() {
         // 1.6.0 (D-130) adauga pretCereSegment, 1.7.0 (F-031) virgula dupa min; harta ramane cea din 1.5.0.
-        assertEquals("1.19.0", UBER_RO_V1.version)
+        assertEquals("1.21.0", UBER_RO_V1.version)
         assertEquals(mapOf("l" to "1", "I" to "1", "O" to "0", "o" to "0"), UBER_RO_V1.reguli.corectiiCifre)
     }
 

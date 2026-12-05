@@ -1,5 +1,6 @@
 package app.trueride.core.parse
 
+import app.trueride.core.model.AdreseOferta
 import app.trueride.core.model.OfferField
 import app.trueride.core.model.ParsedOffer
 import java.math.BigDecimal
@@ -38,6 +39,12 @@ interface ParserOferta {
      * le scrie (doar cutia, fara text) cand numarul nu e cel asteptat (`ANCORE_NUMAR`).
      */
     fun ancoreSegment(linii: List<LinieOcr>): List<LinieOcr>
+
+    /**
+     * D-495.7: adresele de preluare si destinatie, pentru rutare și lista neagră (D-487) (invariantul 4). Implicit necitite (invariantul 6):
+     * un set fara `ReguliOferta.adrese` nu le citeste.
+     */
+    fun adrese(linii: List<LinieOcr>): AdreseOferta = AdreseOferta(null, null)
 }
 
 /**
@@ -68,6 +75,8 @@ class ParserPeLimbi(private val seturi: List<ParserOferta>) : ParserOferta {
         castigator(linii).first.minutePreluareInainteDeViteza(linii)
 
     override fun ancoreSegment(linii: List<LinieOcr>): List<LinieOcr> = castigator(linii).first.ancoreSegment(linii)
+
+    override fun adrese(linii: List<LinieOcr>): AdreseOferta = castigator(linii).first.adrese(linii)
 
     private fun castigator(linii: List<LinieOcr>): Pair<ParserOferta, ParsedOffer> {
         var best: Pair<ParserOferta, ParsedOffer>? = null

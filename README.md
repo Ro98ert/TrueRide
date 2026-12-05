@@ -1,6 +1,9 @@
 # TrueRide
 
 [![CI](https://github.com/Ro98ert/TrueRide/actions/workflows/ci.yml/badge.svg)](https://github.com/Ro98ert/TrueRide/actions/workflows/ci.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-JVM-7F52FF?logo=kotlin&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-908-2ea44f)
+[![Website](https://img.shields.io/badge/web-trueride.app-0b7285)](https://trueride.app)
 
 **An Android assistant for ride-hailing drivers in Romania: before you accept a ride, it shows what the ride really pays.**
 
@@ -12,8 +15,8 @@ A driver has a few seconds to accept or decline a ride. The price is on screen, 
 
 ## How it works
 
-1. **Reads.** When an offer appears, TrueRide reads the numbers on screen: price, kilometres, minutes. Numbers only, no names or addresses.
-2. **Calculates.** Lei per kilometre, lei per hour and the estimated profit after your car's cost.
+1. **Reads.** When an offer appears, TrueRide reads what's on screen: price, kilometres, minutes, and the pickup and destination addresses. Never names.
+2. **Calculates.** Lei per kilometre, lei per hour and the estimated profit after your car's cost, the platform's cut and Romania's 2026 taxes.
 3. **Shows.** A card over the offer, in the colour of the verdict: Excellent, Good or Poor. You decide.
 
 The app and the site are in Romanian, so the screenshots below are too (Excelent = Excellent, Bun = Good, Slab = Poor).
@@ -39,14 +42,14 @@ The verdict card in the app's demo mode (made-up offer, day and night themes):
 ## Promises
 
 - **Read-only.** TrueRide never accepts or declines a ride for you.
-- **The screen image never leaves the phone.** Only numbers and units are used; names and addresses are not kept.
+- **The screen image never leaves the phone.** Addresses are sent only to compute the real route, or to Google Maps/Waze when you tap Navigate, and are never stored. Names are never read.
 - **Public formulas.** The money math is in this repository, with tests.
 
 ## Status
 
 - The Android app runs and is being tested with drivers. **Google Play: coming soon.**
-- The website is in progress and will be published when it is finished.
-- The calculation and parsing core (this repository) has 653 automated tests, run on every change.
+- The website is live at **[trueride.app](https://trueride.app)**.
+- The calculation and parsing core (this repository) has 908 automated tests, run on every change.
 
 ## About me
 
@@ -67,8 +70,8 @@ Only the pure Kotlin/JVM core of the project. The Android app is not included. T
 | Module | What it does |
 |---|---|
 | `core-model` | Data types: parsed offer, offer input, cost, thresholds, evaluation, verdict, units. Depends on the Kotlin standard library only. |
-| `core-calc` | Money math with `BigDecimal`: income per hour, per km and per minute, estimated cost and profit, and the verdict against the driver's thresholds. |
-| `core-parse` | Turns OCR lines from a ride-offer screen into a parsed offer. It applies rule sets (Uber RO, Uber EN, Bolt RO) and extracts numbers and units only. |
+| `core-calc` | Money math with `BigDecimal`: income per hour, per km and per minute, estimated cost and profit, the verdict against the driver's thresholds, the platform's share, Romania's 2026 tax rules (PFA, salary), shift totals and goal progress. Also address normalisation for the driver's avoid list, matched on the phone. |
+| `core-parse` | Turns OCR lines from a ride-offer screen into a parsed offer. It applies rule sets (Uber RO, Uber EN, Bolt RO) and extracts numbers, units and the pickup/destination addresses. It also tells an offer from the in-ride screens. |
 | `core-lant` | The card state machine: which source wins (accessibility nodes or OCR), the card states, and the rule that no number from a previous offer is shown. |
 
 Dependencies: `core-calc` and `core-parse` depend on `core-model`. `core-lant` depends on `core-parse` and `core-calc`.
@@ -80,12 +83,12 @@ Dependencies: `core-calc` and `core-parse` depend on `core-model`. `core-lant` d
 - Rounding happens once, at display time. Values in the calculation chain are not rounded.
 - Division by zero is a state, not an exception. A zero or missing total time makes the indicator unavailable.
 - Missing data is shown as unknown. A field that cannot be read stays `null`, never 0.
-- The parser extracts numbers and units only. It does not extract addresses or names.
+- The parser extracts numbers, units and the two addresses of an offer. It never extracts names. An address prints masked in `toString`, so it cannot leak into a log by accident.
 - A rule set is separate from the parser engine. A layout change in a ride app touches a rule file, not the engine.
 
 ### Fixtures
 
-The `fixtures/` directory holds anonymized captures of ride-offer screens. OCR lines are masked. Most captures have a hand-written expected result (`*.asteptat.json`) that the tests compare against. The `uber-en` captures have none, and no published test reads them. Some fixture sets are not published.
+The `fixtures/` directory holds anonymized captures of ride-offer screens. OCR lines are masked. Most captures have a hand-written expected result (`*.asteptat.json`) that the tests compare against. The `uber-en` captures have none, and no published test reads them. Some fixture sets are not published: the ones built from crash-reporter captures (route screens, in-ride screens, addresses), together with the tests that read them.
 
 ### Build and test
 
@@ -97,7 +100,7 @@ The Gradle daemon needs JDK 25 (see `gradle/gradle-daemon-jvm.properties`). The 
 
 The `test` tasks are the supported entry point. The `replay` and `explorare` tasks in `core-parse` are developer tools driven by private scripts and are not documented here.
 
-The last full run had 653 tests, 11 of them skipped by design (`CazuriGresiteDezactivateTest`).
+The last full run (5 December 2026) had 908 tests, 0 failed, 11 skipped by design (`CazuriGresiteDezactivateTest`).
 
 ### Language
 

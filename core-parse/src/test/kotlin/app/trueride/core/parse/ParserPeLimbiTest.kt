@@ -77,7 +77,7 @@ class ParserPeLimbiTest {
 
     @Test
     fun `setul EN e versiunea 1_1_0 si are pragul de inaltime propriu, nu pe cel RO`() {
-        assertEquals("1.11.0", UBER_EN_V1.version)
+        assertEquals("1.13.0", UBER_EN_V1.version)
         assertEquals("en", UBER_EN_V1.locale)
         // D-143: valoarea e a setului EN; daca RO se recalibreaza, EN nu se misca.
         assertEquals(0, BigDecimal("1.5").compareTo(UBER_EN_V1.reguli.pretInaltimeMinimaRelativa))

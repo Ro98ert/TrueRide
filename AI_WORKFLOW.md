@@ -23,7 +23,7 @@ These cannot be negotiated. If a task seems to need one of them broken, work sto
 1. The app is read-only. It never accepts or declines rides and never presses buttons in another app.
 2. Release builds write no screenshot and no raw OCR text to logs, crash reports or telemetry. The one documented exception is a private test build, which sends offer OCR text to the crash reporter so real parser failures can become fixtures.
 3. `FLAG_SECURE` is never bypassed. A black frame is a valid state with a message to the user.
-4. The parser extracts numbers and units only. No addresses, no names.
+4. The parser extracts numbers and units, plus the pickup and destination addresses (used for routing, navigation and the driver's own avoid list). It never extracts names.
 5. No number on the card comes from a previous offer. If a new offer cannot be parsed, the card disappears.
 6. Missing data is shown as unknown, never as zero.
 

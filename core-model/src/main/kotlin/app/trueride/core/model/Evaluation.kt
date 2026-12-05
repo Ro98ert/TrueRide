@@ -28,6 +28,8 @@ enum class DataCompleteness { FULL, PARTIAL }
  * (spec 4.4, regulile 3 si 4).
  */
 data class Evaluation(
+    /** D-546, D-564: pretul folosit in calcul (net de comisionul platformei; la Uber si Bolt = pretul citit); null = necitit. Cardul il afiseaza pe acesta. */
+    val price: BigDecimal? = null,
     val totalMinutes: BigDecimal? = null,
     val totalDistance: Distance? = null,
     val perHour: BigDecimal? = null,

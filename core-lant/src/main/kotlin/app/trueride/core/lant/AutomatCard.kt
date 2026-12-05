@@ -84,7 +84,23 @@ class AutomatCard(private val parsere: Map<PlatformaSofer, ParserOferta>) {
         )
         val comenzi = listOf(Comanda.CitesteNoduri(e.n)) +
             if (cercNou) listOf(Comanda.PornesteAsteptare(e.n)) else emptyList()
-        return Pas(noua, comenzi)
+        return Pas(noua, comenzi, sonde = sondeSchimbare(stare, e, noua.card, pastreazaCifre, cercNou))
+    }
+
+    /** F-067 (D-542) RC-05/13/17: ce a facut schimbarea de ecran cu eroarea pendinta, cu cifrele si cu termenul cercului. */
+    private fun sondeSchimbare(
+        stare: StareLant, e: Eveniment.EcranSchimbat, card: StareCard, pastreazaCifre: Boolean, cercNou: Boolean,
+    ): List<SondaCard> = buildList {
+        val altaPlatforma = e.platforma != stare.platforma
+        if (stare.eroarePendinta) {
+            add(SondaCard.RECITIT_INAINTE_EXPIRARE_1)
+            add(if (altaPlatforma) SondaCard.PENDINTA_RESET_1 else SondaCard.PENDINTA_RESET_0)
+        }
+        if (stare.card is StareCard.Succes) {
+            add(if (pastreazaCifre) SondaCard.PASTRARE_D134 else SondaCard.PASTRARE_NU)
+            add(if (altaPlatforma) SondaCard.ALTERNARE_AMONTE_1 else SondaCard.ALTERNARE_AMONTE_0)
+        }
+        if (card is StareCard.Incarcare) add(if (cercNou) SondaCard.TERMEN_NOU else SondaCard.TERMEN_MOSTENIT)
     }
 
     /**
@@ -94,33 +110,63 @@ class AutomatCard(private val parsere: Map<PlatformaSofer, ParserOferta>) {
     private fun asteptareExpirata(stare: StareLant, n: Long): Pas = when {
         stare.eroarePendinta && n == stare.nCerc ->
             incheie(stare, StareCard.Eroare(stare.platforma, MotivEroare.NECITIBILA))
-        stare.card is StareCard.Incarcare && n == stare.nCerc -> Pas(stare.copy(card = StareCard.Gol))
-        else -> Pas(stare)
+                .copy(sonde = listOf(SondaCard.EXPIRARE_NECITIBILA, SondaCard.RECITIT_INAINTE_EXPIRARE_0))
+        stare.card is StareCard.Incarcare && n == stare.nCerc ->
+            Pas(stare.copy(card = StareCard.Gol), sonde = listOf(SondaCard.EXPIRARE_ASCUNDE))
+        else -> Pas(stare, sonde = listOf(SondaCard.EXPIRARE_IGNORAT))
     }
 
     private fun noduriCitite(stare: StareLant, e: Eveniment.NoduriCitite): Pas {
         val oferta = parseaza(stare.platforma, e.linii)
-        if (oferta?.price != null) return incheieCuSucces(stare, oferta)
-        return Pas(stare.copy(etapa = Etapa.OCR), listOf(Comanda.FaOcr(e.n)))
+        val ancore = sondaAncore(stare.platforma, e.linii)
+        if (oferta?.price != null) {
+            val partial = oferta.pickupMinutes == null || oferta.tripMinutes == null ||
+                oferta.pickupDistance == null || oferta.tripDistance == null
+            val sonde = listOf(if (partial) SondaCard.PARTIAL_1 else SondaCard.PARTIAL_0) + ancore + sondeCitire(stare, oferta)
+            return incheieCuSucces(stare, oferta).copy(sonde = sonde)
+        }
+        return Pas(stare.copy(etapa = Etapa.OCR), listOf(Comanda.FaOcr(e.n)), sonde = ancore)
     }
 
     private fun ocrCitit(stare: StareLant, e: Eveniment.OcrCitit): Pas {
         val o = parseaza(stare.platforma, e.linii) ?: return incheie(stare, StareCard.Gol)
         val areSegment = o.pickupMinutes != null || o.tripMinutes != null ||
             o.pickupDistance != null || o.tripDistance != null
-        return when {
-            o.price != null -> incheieCuSucces(stare, o)
+        val pas = when {
+            o.price != null -> incheieCuSucces(stare, o).copy(sonde = listOf(SondaCard.SEGMENT_FARA_PRET_0))
             areSegment -> segmentFaraPret(stare, o, e.n)
             else -> incheie(stare, StareCard.Gol)
         }
+        return pas.copy(sonde = pas.sonde + sondaAncore(stare.platforma, e.linii) + sondeCitire(stare, o))
     }
+
+    /** F-067 (D-542) RC-04: cate ancore de segment gaseste parserul Bolt; alta platforma -> nimic. */
+    private fun sondaAncore(platforma: PlatformaSofer, linii: List<LinieOcr>): List<SondaCard> =
+        if (platforma != PlatformaSofer.BOLT) emptyList()
+        else parsere[platforma]?.let { listOf(SondaCard.ancore(it.ancoreSegment(linii).size)) }.orEmpty()
+
+    /**
+     * F-067 (D-542 pct. 11), la citirea care decide cardul: RC-04 masca campurilor cunoscute; RC-09 (aproximat), peste
+     * un card cu cifre de pe aceeasi platforma, campurile cunoscute pe el si necunoscute acum. Doar biti, nicio valoare.
+     */
+    private fun sondeCitire(stare: StareLant, o: ParsedOffer): List<SondaCard> = buildList {
+        add(SondaCard.prezente(masca { valoare(o, it) != null }))
+        val afisat = stare.card
+        if (afisat is StareCard.Succes && afisat.platforma == stare.platforma) {
+            add(SondaCard.pierdute(masca { valoare(afisat.oferta, it) != null && valoare(o, it) == null }))
+        }
+    }
+
+    private fun masca(camp: (OfferField) -> Boolean): Int = OfferField.entries.filter(camp).sumOf { 1 shl it.ordinal }
 
     /** D-303: aceeasi oferta -> cardul pe loc; oferta noua -> fara cifre vechi, eroarea doar dupa limita. */
     private fun segmentFaraPret(stare: StareLant, o: ParsedOffer, n: Long): Pas {
         val afisat = stare.card
         if (afisat is StareCard.Succes && afisat.platforma == stare.platforma && acelasiSegment(afisat.oferta, o)) {
-            return incheie(stare, afisat)
+            return incheie(stare, afisat).copy(sonde = listOf(SondaCard.SEGMENT_FARA_PRET_1, SondaCard.PASTRARE_D303))
         }
+        val sonde = listOf(SondaCard.SEGMENT_FARA_PRET_1) +
+            if (afisat is StareCard.Succes) listOf(SondaCard.PASTRARE_NU) else emptyList()
         val card = if (stare.card == StareCard.Gol) StareCard.Gol else StareCard.Incarcare(stare.platforma)
         // O limita deja in curs (cercul pus de schimbarea de ecran) nu se dubleaza.
         val limitaNoua = !(stare.card is StareCard.Incarcare && stare.nCerc >= n)
@@ -128,7 +174,7 @@ class AutomatCard(private val parsere: Map<PlatformaSofer, ParserOferta>) {
             card = card, etapa = Etapa.GATA, eroarePendinta = true,
             nCerc = if (limitaNoua) n else stare.nCerc,
         )
-        return Pas(noua, if (limitaNoua) listOf(Comanda.PornesteAsteptare(n)) else emptyList())
+        return Pas(noua, if (limitaNoua) listOf(Comanda.PornesteAsteptare(n)) else emptyList(), sonde = sonde)
     }
 
     private fun acelasiSegment(a: ParsedOffer, b: ParsedOffer) =

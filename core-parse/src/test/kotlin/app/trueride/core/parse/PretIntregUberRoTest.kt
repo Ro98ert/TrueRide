@@ -72,7 +72,7 @@ class PretIntregUberRoTest {
     @Test
     fun `setul Uber RO are forma de dupa recitire, versiunea e 1_10_0`() {
         assertEquals("""\d{2}""", UBER_RO_V1.pretFormaDupaRecitirePattern)
-        assertEquals("1.19.0", UBER_RO_V1.version)
+        assertEquals("1.21.0", UBER_RO_V1.version)
         assertNull(BOLT_RO_V1.pretFormaDupaRecitirePattern)
     }
 }

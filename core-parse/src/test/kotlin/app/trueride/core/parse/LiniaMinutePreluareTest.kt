@@ -46,7 +46,7 @@ class LiniaMinutePreluareTest {
 
     @Test
     fun `Bolt - aceeasi regula, forma min punct-mijloc`() {
-        val nb = " "
+        val nb = "\u00A0"
         val preluare = linie("min$nb• 2.3 km", sus = 1650)
         val linii = corp + linie("21,40${nb}lei", sus = 1375, inaltime = 114) + preluare + linie("11 min$nb• 6.4 km", sus = 1875)
 
@@ -126,6 +126,17 @@ class LiniaMinutePreluareTest {
 
         assertNull(bolt.liniaMinutePreluareDeRecitit(linii(hOre)))
         assertSame(litera, bolt.liniaMinutePreluareDeRecitit(linii(litera)))
+    }
+
+    @Test
+    fun `Bolt - cifra in fata ancorei (D-312, garda a anulat minutele) nu cere recitire`() {
+        // D-581: ancora incepe la „min”, nu la cifra; altfel „a5” ar lasa doar „a” in fata ei si recitirea ar ghici minutele.
+        val nb = "\u00A0"
+        fun linii(preluare: LinieOcr) = corp + linie("21,40${nb}lei", sus = 1375, inaltime = 114) + preluare + linie("11 min$nb• 6.4 km", sus = 1875)
+
+        listOf("a5 min$nb• 2.3 km", "S5 min$nb• 2.3 km").forEach {
+            assertNull(bolt.liniaMinutePreluareDeRecitit(linii(linie(it, sus = 1650))), it)
+        }
     }
 
     @Test

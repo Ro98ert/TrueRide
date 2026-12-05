@@ -9,6 +9,9 @@ data class ReguliEcranCursa(
     val semnaturi: List<String>,
     /** Oricare gasit anuleaza potrivirea. */
     val excluderi: List<String> = emptyList(),
+    val pret: String? = null,
+    val excluderiPret: List<String> = emptyList(),
+    val maxLiniiDeasupra: Int? = null,
 )
 
 // Oferta peste ecranul de drum nu e drum: altfel un refuz din timpul drumului ar confirma oferta.
@@ -29,4 +32,21 @@ val UBER_EN_CURSA_V1 = ReguliEcranCursa(
 
 val BOLT_RO_CURSA_V1 = ReguliEcranCursa(
     "1.0.0", "0.1.0", "ro-RO", listOf("""(?i)\bam[\s ]+ajuns\b"""), EXCLUDERI_OFERTA,
+)
+
+val BOLT_RO_PRET_PRELUARE_V1 = ReguliEcranCursa(
+    "1.0.0", "0.1.0", "ro-RO", BOLT_RO_CURSA_V1.semnaturi, EXCLUDERI_OFERTA,
+    // Cel mult 4 cifre, ca totalul Uber (D-466.6); regula nu e ancorata, deci nici cifra, nici separatorul de mii
+    // inainte: 12345,00 nu devine 2345,00 si 1.234,50 nu devine 234,50 (D-466.7 c).
+    pret = """(?<![\d.,])(\d{1,4}[.,]\d{2})[\s ]*lei[\s ]+Net""",
+)
+
+// Totalul are putine linii deasupra, iar ofertele au mai multe: numaram linii, nu folosim un prag in pixeli,
+// fiindca evenimentele lantului nu transmit inaltimea ecranului.
+val UBER_TOTAL_ZI_V1 = ReguliEcranCursa(
+    "1.0.0", "0.1.0", "*", semnaturi = emptyList(),
+    excluderi = EXCLUDERI_OFERTA + """(?i)\bnet[\s ]*fare\b""",
+    // Cel mult 4 cifre (9999.99): separatorul de mii nu se citeste oricum, iar o citire uriasa ar ridica pragul (D-466).
+    pret = """^[\s ]*(\d{1,4}[.,]\d{2})[\s ]*RON[\s ]*$""",
+    maxLiniiDeasupra = 1,
 )

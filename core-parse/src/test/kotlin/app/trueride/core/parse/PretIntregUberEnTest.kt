@@ -148,8 +148,8 @@ class PretIntregUberEnTest {
         assertEquals("""\d{2}""", UBER_EN_V1.pretFormaDupaRecitirePattern)
         assertEquals("""\d{2}""", UBER_RO_V1.pretFormaDupaRecitirePattern)
         assertNull(BOLT_RO_V1.pretFormaDupaRecitirePattern)
-        assertEquals("1.11.0", UBER_EN_V1.version)
-        assertEquals("1.19.0", UBER_RO_V1.version)
+        assertEquals("1.13.0", UBER_EN_V1.version)
+        assertEquals("1.21.0", UBER_RO_V1.version)
     }
 
     @Test

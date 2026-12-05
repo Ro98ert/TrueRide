@@ -82,6 +82,10 @@ internal object PerturbariSegment {
         p("nbsp_segment") { pl, _ ->
             pl.cuSegmente { if (pl.familie == Familie.BOLT_RO) it.copy(spMin = NB, spKm = NB, sepAncora = " ") else it.copy(spMin = NB, spKm = NB) }
         },
+        // D-344: Uber EN pune un cuvant dupa „km)”: „away” pe preluare, „trip” pe cursa.
+        p("coda_cuvant_en", setOf(Familie.UBER_EN)) { pl, _ -> pl.copy(pre = pl.pre.copy(coda = " away"), cu = pl.cu.copy(coda = " trip")) },
+        // D-344/D-377: Uber RO, preluarea „La D min. (D.D km) distanță” (textul nemascat de pe proba).
+        p("coda_cuvant_ro", setOf(Familie.UBER_RO)) { pl, _ -> pl.copy(pre = pl.pre.copy(eticheta = "La ", coda = " distanță")) },
         p("km_cu_virgula") { pl, _ -> pl.cuSegmente { it.copy(km = it.km.replace('.', ',')) } },
         p("km_intreg") { pl, _ ->
             fun rotund(k: BigDecimal) = k.setScale(0, RoundingMode.HALF_UP).max(BigDecimal.ONE)

@@ -36,7 +36,7 @@ class AutomatCardBoltTest {
 
         val card = assertIs<StareCard.Succes>(pas.stare.card)
         assertEquals(BOLT, card.platforma)
-        assertEquals(PriceBasis.GROSS, card.oferta.priceBasis)
+        assertEquals(PriceBasis.NET, card.oferta.priceBasis)
         assertTrue(pas.comenzi.none { it is Comanda.FaOcr })
     }
 }

@@ -132,9 +132,58 @@ data class StareLant(
 /**
  * [dezacord] (D-368): campurile cu valori cunoscute diferite intre citirea acceptata acum si cardul cu cifre pe care
  * a ramas pana la ea (aceeasi oferta, D-134). Doar nume de campuri; gol = nicio citire sau nicio diferenta.
+ *
+ * [sonde] (F-067, D-542): ce a decis pasul (RC-05, RC-13, RC-17), ca [SondaCard]; app-produs le numara.
  */
 data class Pas(
     val stare: StareLant,
     val comenzi: List<Comanda> = emptyList(),
     val dezacord: List<OfferField> = emptyList(),
+    val sonde: List<SondaCard> = emptyList(),
 )
+
+/**
+ * F-067 (D-542): perechile semnal/valoare ale metricii `alternare.observatii` pe care le poate da automatul. Clasa cu
+ * constructor privat, nu text: [Pas] nu poarta text liber, iar vocabularul e inchis prin constructie (constantele si
+ * fabricile de mai jos, doar etichete si bucket-uri, niciun `n`, nicio cifra, invariantul 2). [TOATE] le enumera pe toate.
+ * Sensul fiecarui semnal: `AutomatCardSondeTest`, `AutomatCardSondeCitireTest`.
+ */
+@ConsistentCopyVisibility
+data class SondaCard private constructor(val semnal: String, val valoare: String) {
+    companion object {
+        val PARTIAL_0 = SondaCard("partial", "0")
+        val PARTIAL_1 = SondaCard("partial", "1")
+        val SEGMENT_FARA_PRET_0 = SondaCard("segment_fara_pret", "0")
+        val SEGMENT_FARA_PRET_1 = SondaCard("segment_fara_pret", "1")
+        val RECITIT_INAINTE_EXPIRARE_0 = SondaCard("recitit_inainte_expirare", "0")
+        val RECITIT_INAINTE_EXPIRARE_1 = SondaCard("recitit_inainte_expirare", "1")
+        val PASTRARE_D134 = SondaCard("pastrare", "D134")
+        val PASTRARE_D303 = SondaCard("pastrare", "D303")
+        val PASTRARE_NU = SondaCard("pastrare", "nu")
+        val ALTERNARE_AMONTE_0 = SondaCard("alternare_amonte", "0")
+        val ALTERNARE_AMONTE_1 = SondaCard("alternare_amonte", "1")
+        val TERMEN_NOU = SondaCard("termen", "nou")
+        val TERMEN_MOSTENIT = SondaCard("termen", "mostenit")
+        val EXPIRARE_ASCUNDE = SondaCard("expirare", "ascunde")
+        val EXPIRARE_NECITIBILA = SondaCard("expirare", "NECITIBILA")
+        val EXPIRARE_IGNORAT = SondaCard("expirare", "ignorat")
+        val PENDINTA_RESET_0 = SondaCard("pendinta_reset", "0")
+        val PENDINTA_RESET_1 = SondaCard("pendinta_reset", "1")
+
+        /** RC-04: ancorele de segment gasite de parserul Bolt; 3 inseamna ≥3. */
+        internal fun ancore(k: Int) = SondaCard("bolt_ancore", k.coerceIn(0, 3).toString())
+
+        /** RC-04: masca campurilor cunoscute, bitul = `OfferField.ordinal` (5 campuri -> 0..31). */
+        internal fun prezente(masca: Int) = SondaCard("prezente", masca.toString())
+
+        /** RC-09 (aproximat): masca campurilor cunoscute pe cardul afisat si necunoscute in citirea noua (0..31). */
+        internal fun pierdute(masca: Int) = SondaCard("campuri_pierdute", masca.toString())
+
+        val TOATE: List<SondaCard> = listOf(
+            PARTIAL_0, PARTIAL_1, SEGMENT_FARA_PRET_0, SEGMENT_FARA_PRET_1,
+            RECITIT_INAINTE_EXPIRARE_0, RECITIT_INAINTE_EXPIRARE_1, PASTRARE_D134, PASTRARE_D303, PASTRARE_NU,
+            ALTERNARE_AMONTE_0, ALTERNARE_AMONTE_1, TERMEN_NOU, TERMEN_MOSTENIT,
+            EXPIRARE_ASCUNDE, EXPIRARE_NECITIBILA, EXPIRARE_IGNORAT, PENDINTA_RESET_0, PENDINTA_RESET_1,
+        ) + (0..3).map(::ancore) + (0..31).map(::prezente) + (0..31).map(::pierdute)
+    }
+}

@@ -10,7 +10,8 @@ import java.io.File
 object CititorFixturi {
 
     private val obiectLinie = Regex(
-        """\{ "text": "((?:[^"\\]|\\.)*)", "stanga": (-?\d+), "sus": (-?\d+), "dreapta": (-?\d+), "jos": (-?\d+) \}""",
+        // D-495.2(a): si JSON-ul pe mai multe randuri din `fixtures-adrese/` (spatii/linii noi intre chei).
+        """\{\s*"text":\s*"((?:[^"\\]|\\.)*)",\s*"stanga":\s*(-?\d+),\s*"sus":\s*(-?\d+),\s*"dreapta":\s*(-?\d+),\s*"jos":\s*(-?\d+)\s*\}""",
     )
     private val campEticheta = Regex(""""(\w+)": (null|"([^"]*)")""")
     private val escape = Regex("""\\u([0-9a-fA-F]{4})|\\(["\\/])""")

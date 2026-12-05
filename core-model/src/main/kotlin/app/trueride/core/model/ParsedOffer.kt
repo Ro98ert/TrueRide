@@ -5,8 +5,9 @@ import java.math.BigDecimal
 /**
  * Baza pe care e afisat pretul pe ecran (spec 5.5, risc R9).
  *
- * De ce e un enum de prim rang si nu un boolean: Uber afiseaza net de comision
- * ("NET, taxe incluse"), Bolt afiseaza brut. Un profit calculat pe baza gresita
+ * De ce e un enum de prim rang si nu un boolean: Uber ("NET, taxe incluse") si Bolt
+ * ("Tariful net estimat", D-563.1) afiseaza net de comision, dar o alta platforma poate
+ * afisa brut. Un profit calculat pe baza gresita
  * e fals cu ~20-25% — adica exact atat cat sa para plauzibil. `UNKNOWN` nu e o
  * valoare de umplutura: e starea in care cardul trebuie sa spuna explicit ca nu
  * stie, in loc sa ghiceasca (invariantul 6 din CLAUDE.md).

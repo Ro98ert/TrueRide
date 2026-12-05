@@ -21,9 +21,11 @@ import java.math.BigDecimal
  * 1.9.0 (D-329.1): banda lei/km proprie: pe 37 de oferte EN reale distincte (2026-10-23) lei/km 1,359-5,389; [min/2; max x 2]
  * rotunjit in afara; leave-one-out 0/37.
  * 1.11.0 (F-054): o litera confundabila (l, I, |) lipita dupa ultima cifra a km se ignora (ca la RO 1.19.0, vezi `distantaPattern`).
+ * 1.12.0 (D-495.7): adresele de preluare si destinatie, mostenite din RO 1.20.0 (pentru rutare și lista neagră, D-487).
+ * 1.13.0 (D-504): decalajul randului cu orasul, mostenit din RO 1.21.0.
  */
 val UBER_EN_V1 = ParserRuleSet(
-    version = "1.11.0",
+    version = "1.13.0",
     platform = Platforma.ANDROID,
     locale = "en",
     // D-299: `pretFormaDupaRecitirePattern` e optional, deci ramane 0.1.0: o aplicatie care nu-l cunoaste il ignora

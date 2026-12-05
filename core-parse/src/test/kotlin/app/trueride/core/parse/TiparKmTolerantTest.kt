@@ -155,7 +155,7 @@ class TiparKmTolerantTest {
 
     @Test
     fun `versiunile seturilor au crescut odata cu tiparul`() {
-        assertEquals("1.19.0", UBER_RO_V1.version)
-        assertEquals("1.11.0", UBER_EN_V1.version)
+        assertEquals("1.21.0", UBER_RO_V1.version)
+        assertEquals("1.13.0", UBER_EN_V1.version)
     }
 }

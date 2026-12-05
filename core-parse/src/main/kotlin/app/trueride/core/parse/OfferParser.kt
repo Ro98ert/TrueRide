@@ -1,10 +1,12 @@
 package app.trueride.core.parse
 
+import app.trueride.core.model.AdreseOferta
 import app.trueride.core.model.DistanceUnit
 import app.trueride.core.model.OfferField
 import app.trueride.core.model.ParsedOffer
 import app.trueride.core.model.PriceBasis
 import java.math.BigDecimal
+import kotlin.math.abs
 
 /** De ce a ramas null un camp (D-109): doar coduri, niciodata text citit (invariantul 2). */
 enum class MotivLipsa {
@@ -31,6 +33,7 @@ class OfferParser(private val setReguli: ParserRuleSet) : ParserOferta {
     private val distanta = Regex(reguli.distantaPattern)
     private val formaPret = Regex(reguli.pretFormaPattern)
     private val formaDupaRecitire = setReguli.pretFormaDupaRecitirePattern?.let(::Regex)
+    private val oprireAdresa = reguli.adrese?.let { Regex(it.oprirePattern) }
     private val harta = reguli.corectiiCifre
     private val litereHarta = harta.keys.joinToString("") { Regex.escape(it) }
     private val sumaCuLitere = cuLitere(reguli.sumaPattern)
@@ -298,6 +301,35 @@ class OfferParser(private val setReguli: ParserRuleSet) : ParserOferta {
         linii.filter { ancoraSegment.containsMatchIn(it.text) }.sortedBy { it.cutie.sus }
 
     override fun ancoreSegment(linii: List<LinieOcr>): List<LinieOcr> = ancore(linii)
+
+    /** D-495.7: vezi [ReguliAdrese]. Ancorele adreselor nu schimba [ancoreSegment] (D-301) si nici campurile ofertei. */
+    override fun adrese(linii: List<LinieOcr>): AdreseOferta {
+        val r = reguli.adrese ?: return AdreseOferta(null, null)
+        val randuri = linii.filter { it.text.isNotBlank() }.sortedBy { it.cutie.sus }
+        val ancore = randuri.filter { ancoraSegment.containsMatchIn(it.text) || distanta.containsMatchIn(it.text) }
+        if (ancore.size != 2) return AdreseOferta(null, null)
+        val (a1, a2) = ancore
+        return AdreseOferta(
+            preluare = adresa(randuri.filter { it.cutie.sus >= a1.cutie.jos && it.cutie.sus < a2.cutie.sus }, r),
+            destinatie = adresa(randuri.filter { it.cutie.sus >= a2.cutie.jos }, r),
+        )
+    }
+
+    /** Prima linie + randurile lipite sub ea; null daca nu e niciuna sau prima are nota pasagerului. */
+    private fun adresa(randuri: List<LinieOcr>, r: ReguliAdrese): String? {
+        val prima = randuri.firstOrNull() ?: return null
+        val opreste = checkNotNull(oprireAdresa)
+        if (opreste.containsMatchIn(prima.text)) return null
+        val bloc = mutableListOf(prima)
+        for (rand in randuri.drop(1)) {
+            val h = BigDecimal(bloc.last().cutie.inaltime)
+            val spatiu = BigDecimal(rand.cutie.sus - bloc.last().cutie.jos)
+            val decalaj = BigDecimal(abs(rand.cutie.stanga - prima.cutie.stanga))
+            if (opreste.containsMatchIn(rand.text) || spatiu > r.spatiuMaximRelativ * h || decalaj > r.decalajMaximRelativ * h) break
+            bloc += rand
+        }
+        return bloc.joinToString(" ") { it.text }
+    }
 
     /** Mediana inaltimilor; null pentru o lista goala. BigDecimal: fara virgula mobila. */
     private fun medianaInaltimii(linii: List<LinieOcr>): BigDecimal? {

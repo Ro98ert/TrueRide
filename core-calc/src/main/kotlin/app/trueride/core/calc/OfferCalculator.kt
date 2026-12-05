@@ -83,6 +83,7 @@ object OfferCalculator {
         }
 
         return Evaluation(
+            price = price,
             totalMinutes = totalMinutes,
             totalDistance = totalDistance,
             perHour = perHour,

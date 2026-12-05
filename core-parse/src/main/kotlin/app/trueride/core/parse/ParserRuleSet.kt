@@ -46,6 +46,23 @@ data class ReguliOferta(
     val pretFormaPattern: String,
     val corectiiCifre: Map<String, String> = emptyMap(),
     val pretCereSegment: Boolean = false,
+    val adrese: ReguliAdrese? = null,
+)
+
+/**
+ * D-495.7: cum se citesc adresele de preluare si destinatie, pentru rutare și lista neagră (D-487) (invariantul 4). Null = setul nu
+ * citeste adrese. Ancora pentru adrese = `segmentAncoraPattern` SAU `distantaPattern` (un „min” stricat de OCR
+ * nu pierde randul); exact 2 ancore, altfel ambele necitite.
+ *
+ * - `spatiuMaximRelativ`: un rand se lipeste de cel de deasupra daca spatiul dintre ele e cel mult atatea inaltimi ale
+ *   randului de deasupra (relativ, ca pragul pretului: nu depinde de densitatea ecranului);
+ * - `decalajMaximRelativ`: si daca marginea lui stanga e la cel mult atatea inaltimi de prima linie a adresei;
+ * - `oprirePattern`: un rand cu nota pasagerului („★”, „4,95”) opreste lipirea; prima linie asa = adresa necitita.
+ */
+data class ReguliAdrese(
+    val spatiuMaximRelativ: BigDecimal,
+    val decalajMaximRelativ: BigDecimal,
+    val oprirePattern: String,
 )
 
 /**

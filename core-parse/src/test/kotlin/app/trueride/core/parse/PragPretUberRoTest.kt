@@ -46,7 +46,7 @@ class PragPretUberRoTest {
 
     @Test
     fun `Uber RO 1,16,0 - pragul inaltimii pretului e 1,6`() {
-        assertEquals("1.19.0", UBER_RO_V1.version)
+        assertEquals("1.21.0", UBER_RO_V1.version)
         assertEquals(BigDecimal("1.6"), UBER_RO_V1.reguli.pretInaltimeMinimaRelativa)
     }
 }

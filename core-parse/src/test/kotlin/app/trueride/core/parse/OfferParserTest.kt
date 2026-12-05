@@ -387,6 +387,6 @@ class OfferParserTest {
     @Test
     fun `regulile Uber RO cer segment pentru pret si accepta virgula dupa min de la versiunea 1_7_0`() {
         assertTrue(UBER_RO_V1.reguli.pretCereSegment)
-        assertEquals("1.19.0", UBER_RO_V1.version)
+        assertEquals("1.21.0", UBER_RO_V1.version)
     }
 }

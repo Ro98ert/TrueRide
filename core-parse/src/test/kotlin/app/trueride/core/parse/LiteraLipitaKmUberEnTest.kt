@@ -74,6 +74,6 @@ class LiteraLipitaKmUberEnTest {
 
     @Test
     fun `versiunea regulilor Uber EN este 1_11_0`() {
-        assertEquals("1.11.0", UBER_EN_V1.version)
+        assertEquals("1.13.0", UBER_EN_V1.version)
     }
 }

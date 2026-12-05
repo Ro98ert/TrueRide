@@ -51,6 +51,14 @@ class ComparaCitiriTest {
     private fun neschimbate() = listOf(pret, pre, cursa)
 
     @Test
+    fun `D-542 pct 9 fara platforma cunoscuta citirea a doua e neverificabila, ca la card`() {
+        val c = compara.compara(PlatformaSofer.NECUNOSCUTA, ecran, card, prima, neschimbate())
+
+        assertEquals(RezultatVerificare.NEVERIFICABIL, c.rezultat)
+        assertEquals(MotivNeverificabil.ESEC, c.motiv)
+    }
+
+    @Test
     fun `liniile deplasate sunt neverificabile`() {
         val c = bolt(listOf(cu(pret, pret.text, deplasare = 40), pre, cursa))
 
@@ -115,6 +123,24 @@ class ComparaCitiriTest {
     }
 
     @Test
+    fun `camp necitit din linie nerecitita numara linia si nu inventeaza campuri lipsa`() {
+        val c = bolt(listOf(pret, pre))
+
+        // Linia nerecitita ramane cu textul primei citiri, deci parserul o citeste: nicio lipsa, doar linia numarata.
+        assertEquals(1, c.nerecitite)
+        assertEquals(emptyList(), c.necitite)
+    }
+
+    @Test
+    fun `camp necitit din linie recitita fara cifre numeste campurile lipsa`() {
+        val c = bolt(listOf(pret, cu(pre, "▢ ▢ ▢"), cursa))
+
+        assertEquals(0, c.nerecitite)
+        // Parserul Bolt leaga segmentele dupa pozitie: fara segmentul preluarii nici cursa nu se mai atribuie. Pretul ramane.
+        assertEquals(OfferField.entries - OfferField.PRICE, c.necitite)
+    }
+
+    @Test
     fun `un camp diferit si altul necitit e tot diferit`() {
         val c = bolt(listOf(cu(pret, "14,28${nb}lei (▢, ▢ ▢)"), pre, cu(cursa, "▢ ▢ ▢")))
 
@@ -128,6 +154,15 @@ class ComparaCitiriTest {
         val dreapta = LinieOcr("lei (▢, ▢ ▢)", Cutie(320, 1320, 600, 1360))
 
         assertEquals(RezultatVerificare.POTRIVIT, bolt(listOf(dreapta, stanga, pre, cursa)).rezultat)
+    }
+
+    @Test
+    fun `bucatile unui rand cu marginea de sus diferita se unesc de la stanga`() {
+        // F-062: ML Kit taie randul segmentului; bucata din dreapta incepe cu 2 px mai sus (jitter), nu e alt rand.
+        val stanga = LinieOcr("6 min", Cutie(150, 1722, 400, 1762))
+        val dreapta = LinieOcr("• 2.1 km", Cutie(440, 1720, 700, 1762))
+
+        assertEquals(RezultatVerificare.POTRIVIT, bolt(listOf(pret, stanga, dreapta, cursa)).rezultat)
     }
 
     @Test
